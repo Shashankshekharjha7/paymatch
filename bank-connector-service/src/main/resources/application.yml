@@ -1,0 +1,6 @@
+# Only the name and safe defaults. Everything else lives in paymatch-config.
+spring:
+  application:
+    name: bank-connector-service
+server:
+  port: 8082

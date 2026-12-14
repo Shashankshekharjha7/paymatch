@@ -1,0 +1,6 @@
+# Only the name and safe defaults. Everything else lives in paymatch-config.
+spring:
+  application:
+    name: billing-service
+server:
+  port: 8081
