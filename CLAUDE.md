@@ -9,6 +9,14 @@ Payment reconciliation for small businesses: Java 25, Spring Boot 4.2, Maven mul
 - Build one service and what it needs: `mvn -pl billing-service -am verify`
 - Run one service: `java -jar billing-service/target/billing-service-0.0.1-SNAPSHOT.jar`
 
+## Teaching comes first
+
+This is the highest priority in the project, above speed. Follow these rules in every reply, not only in the lessons:
+
+@docs/learn/HOW-TO-TEACH.md
+
+**Write every lesson down.** Each change gets a lesson in `docs/learn/phase-<n>.md`, in the same simple style. The user studies it later with Cowork, so it must make sense without our chat. A change is not finished until its lesson is written. Quote code exactly as it is in the files, and run every "try it" command before you write it down.
+
 ## How we work
 
 This project exists so the user can learn. The AI writes all the code; the user reads it, asks questions and decides when to move on.
@@ -18,16 +26,6 @@ This project exists so the user can learn. The AI writes all the code; the user 
 - One commit holds one idea, and the build is green after it. If the message needs "and", split the commit.
 - Before a plan step, list the small changes it will be split into.
 - Never mix a refactor, a new feature and a settings change in one commit.
-
-**Teach every change in depth, in simple language**
-
-1. The problem: what would go wrong without this change.
-2. How it works underneath, not only what the code says.
-3. A walk through the important lines.
-4. Why this way, and what the main alternative would cost.
-5. One thing to try by hand to see it working or failing.
-
-Teach one idea at a time, and explain a new term the first time it appears. Depth goes in the explanation; comments in the code stay short.
 
 **Wait for the user**
 

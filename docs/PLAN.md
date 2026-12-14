@@ -26,7 +26,7 @@ Seven rules settle every trade-off in this plan. When two of them conflict, a bu
 4. **Do it by hand once, then automate it.** Phase 2 deploys with plain `docker` and `kubectl` commands; Phase 3's pipelines run the same commands. A pipeline you cannot run by hand, you cannot debug.
 5. **One green state at a time.** Each phase ends at a gate with a checkable result. No new phase starts while a test or a pipeline is red.
 6. **Timebox and write it down.** If a tool blocks you for more than 45 minutes, take the fallback named in its phase and move on. Every surprise gets one line in `docs/LEARNINGS.md`; that file becomes your interview notes.
-7. **Small changes, taught in depth.** The AI writes the code in small, atomic commits and explains each one in depth. You decide when the next step starts. The details are in `CLAUDE.md`.
+7. **Small changes, taught in everyday words.** The AI writes the code in small, atomic commits. Each one is explained as if you know nothing about the topic, with examples, and gets a lesson in `docs/learn/`. You decide when the next step starts. The details are in `CLAUDE.md`.
 
 ## What changes from the original build plan
 
@@ -121,7 +121,7 @@ paymatch/
 ├── scripts/                     # e2e.sh, chaos.sh (run in Git Bash)
 ├── .github/workflows/ci.yml     # GitHub Actions: build, test, push images
 ├── CLAUDE.md                    # coding rules for the AI assistant
-└── docs/                        # this plan, LEARNINGS.md, runbook
+└── docs/                        # this plan, learn/ (lessons), LEARNINGS.md, runbook
 ```
 
 **`paymatch-config`: every setting, for every service and environment**
