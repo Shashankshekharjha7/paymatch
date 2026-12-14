@@ -36,6 +36,7 @@ This project exists so the user can learn. The AI writes all the code; the user 
 
 **Ground rules**
 
+- Every commit in both repositories has one author: Shashank Shekhar Jha. Never add a `Co-Authored-By` line, another name or any mention of an AI to a commit or a pull request. The name and email are set inside each repository, so check `git config user.name` before you commit in a fresh clone.
 - One Git branch and one pull request per plan step, named `phase-<n>/<step>`. Never commit to `main` directly.
 - Work only on the step that was asked for. Do not add services, tables, topics or endpoints the plan does not list; ask first.
 - Do not change pinned versions without asking.
