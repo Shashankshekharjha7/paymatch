@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Spring Boot's parent picks tested versions for almost every library. -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.paymatch</groupId>
+    <artifactId>paymatch</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <!-- "pom" means: this project only groups the modules, it has no code. -->
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>common</module>
+        <module>billing-service</module>
+        <module>bank-connector-service</module>
+        <module>reconciliation-service</module>
+        <module>bank-simulator</module>
+    </modules>
+
+    <properties>
+        <java.version>25</java.version>
+        <!-- Not managed by Spring Boot. Tested with Boot 4.2.0, see docs/LEARNINGS.md. -->
+        <ibm-mq-starter.version>4.1.2</ibm-mq-starter.version>
+    </properties>
+
+    <!-- Fixes versions only. A module gets a library only when its own POM asks for it. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.paymatch</groupId>
+                <artifactId>common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ibm.mq</groupId>
+                <artifactId>mq-jms-spring-boot-starter</artifactId>
+                <version>${ibm-mq-starter.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

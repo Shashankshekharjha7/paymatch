@@ -3,7 +3,7 @@
 Dec 14, 2026 · Shashank Shekhar Jha
 
 > Status: approved on 14 December 2026. This file is the single source of truth.
-> The recommendations under "Open questions for review" are used as defaults until changed. Still open: 7 (who writes the MVP code) and 9 (hours per week).
+> The answers to the review questions are at the end. The AI writes the code in this project, in small changes that it teaches in depth.
 
 ## Summary
 
@@ -14,11 +14,11 @@ PayMatch is built in six phases: groundwork, a thin end-to-end MVP, deployment t
 - **Configuration:** lives in a separate `paymatch-config` repository, one folder per service and one file per environment. Pipelines pick it up at deploy time, so no service carries environment configuration of its own.
 - **Code style:** plain, layered Spring Boot code that any Java developer can follow, with the money, tenant and duplicate-payment rules kept strict from the first commit.
 
-The open questions at the end each carry a recommendation, used as the default until you change it.
+The questions at the end shaped Phase 0, and their answers are recorded there.
 
 ## Guiding principles
 
-Six rules settle every trade-off in this plan. When two of them conflict, a business rule beats simplicity, and simplicity beats cleverness.
+Seven rules settle every trade-off in this plan. When two of them conflict, a business rule beats simplicity, and simplicity beats cleverness.
 
 1. **Width first, depth later.** Build every hop of the system thinly before making any hop deep. A tool is then learned on a small system that already works, so a failure points at the tool, not at fresh business code.
 2. **Simple code, strict business rules.** The code uses the plainest Spring Boot style: controller → service → repository, constructor injection, records. The rules that protect money are never simplified away, because they are cheap on day one and expensive to retrofit (see Code structure and conventions).
@@ -26,6 +26,7 @@ Six rules settle every trade-off in this plan. When two of them conflict, a busi
 4. **Do it by hand once, then automate it.** Phase 2 deploys with plain `docker` and `kubectl` commands; Phase 3's pipelines run the same commands. A pipeline you cannot run by hand, you cannot debug.
 5. **One green state at a time.** Each phase ends at a gate with a checkable result. No new phase starts while a test or a pipeline is red.
 6. **Timebox and write it down.** If a tool blocks you for more than 45 minutes, take the fallback named in its phase and move on. Every surprise gets one line in `docs/LEARNINGS.md`; that file becomes your interview notes.
+7. **Small changes, taught in everyday words.** The AI writes the code in small, atomic commits. Each one is explained as if you know nothing about the topic, with examples, and gets a lesson in `docs/learn/`. You decide when the next step starts. The details are in `CLAUDE.md`.
 
 ## What changes from the original build plan
 
@@ -120,7 +121,7 @@ paymatch/
 ├── scripts/                     # e2e.sh, chaos.sh (run in Git Bash)
 ├── .github/workflows/ci.yml     # GitHub Actions: build, test, push images
 ├── CLAUDE.md                    # coding rules for the AI assistant
-└── docs/                        # this plan, LEARNINGS.md, runbook
+└── docs/                        # this plan, learn/ (lessons), LEARNINGS.md, runbook
 ```
 
 **`paymatch-config`: every setting, for every service and environment**
@@ -345,9 +346,13 @@ After Phase 5 comes the original plan's product roadmap: CSV statement upload, a
 
 - [ ] **Gate 5:** the original plan's test tables, security table and failure drills all pass on kind, delivered through the pipeline.
 
-## Open questions for review
+## Review questions and answers
 
-These decisions shape Phase 0. Each has a recommendation; comment on any row to change it.
+**Answered on 14 December 2026:** every recommendation is accepted except question 7.
+
+- **Question 7:** the alternative was chosen. The AI writes everything, and you review it and learn from it, because time is short. You will build the next project yourself.
+- **Question 8:** the laptop has 16 GB.
+- **Question 9:** no weekly hours given yet, so the phases stay undated.
 
 | # | Question | Recommendation | Alternative |
 | --- | --- | --- | --- |
