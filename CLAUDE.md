@@ -31,6 +31,9 @@ Teach one idea at a time, and explain a new term the first time it appears. Dept
 
 **Wait for the user**
 
+- Never commit without asking. Make one small change, get the build green, teach it, and leave it uncommitted so the user can review the complete code. List every new and changed file, because `git diff` does not show new files. Commit only after they say yes.
+- A yes covers only the change they reviewed. Do not start the next change before this one is committed, so that two ideas never mix in one review.
+- This applies to every file in both repositories, including documents and settings.
 - Stop at the end of every plan step. Start the next one only when the user says to proceed.
 
 **Ground rules**
