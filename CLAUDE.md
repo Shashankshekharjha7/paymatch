@@ -11,10 +11,34 @@ Payment reconciliation for small businesses: Java 25, Spring Boot 4.2, Maven mul
 
 ## How we work
 
+This project exists so the user can learn. The AI writes all the code; the user reads it, asks questions and decides when to move on.
+
+**Small, atomic changes**
+
+- One commit holds one idea, and the build is green after it. If the message needs "and", split the commit.
+- Before a plan step, list the small changes it will be split into.
+- Never mix a refactor, a new feature and a settings change in one commit.
+
+**Teach every change in depth, in simple language**
+
+1. The problem: what would go wrong without this change.
+2. How it works underneath, not only what the code says.
+3. A walk through the important lines.
+4. Why this way, and what the main alternative would cost.
+5. One thing to try by hand to see it working or failing.
+
+Teach one idea at a time, and explain a new term the first time it appears. Depth goes in the explanation; comments in the code stay short.
+
+**Wait for the user**
+
+- Stop at the end of every plan step. Start the next one only when the user says to proceed.
+
+**Ground rules**
+
 - One Git branch and one pull request per plan step, named `phase-<n>/<step>`. Never commit to `main` directly.
 - Work only on the step that was asked for. Do not add services, tables, topics or endpoints the plan does not list; ask first.
 - Do not change pinned versions without asking.
-- Explain every method in one short, simple sentence.
+- Every method has a Javadoc of one short, simple sentence.
 - Every surprise gets one line in `docs/LEARNINGS.md`.
 
 ## Code style
