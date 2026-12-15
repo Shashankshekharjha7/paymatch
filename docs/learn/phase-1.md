@@ -1,66 +1,44 @@
-# Phase 1: One payment, from start to end
+# Phase 1 notes: one payment end to end
 
-In this phase, the four empty programs learn to work together. At the end, this story works by itself:
+**Goal:** Ramesh pays ₹1,500 for invoice INV-1042, and the payment travels through every part of the system until INV-1042 is PAID:
 
-1. Asha creates invoice INV-1042 for ₹1,500.
-2. Ramesh pays. Our pretend bank sends the message "₹1,500 received".
-3. One program collects the message.
-4. Another program finds the matching invoice.
-5. INV-1042 is marked as paid.
+```text
+bank-simulator → IBM MQ → bank-connector → Kafka → reconciliation → Kafka → billing
+```
 
-Before the programs can do this, they need a few things around them: a place to keep data and a way to send messages. These helpers are called **infrastructure**. A shop needs electricity and water before it can open, and this is the same idea. We set them up one at a time.
+**Infrastructure** means the programs our services need around them: a database (Postgres) and message brokers (Kafka, IBM MQ). They run in Docker, and their files are in `paymatch-config/platform/`.
 
 ---
 
-## Lesson 1: A place to keep the data
+## 1. Postgres: one database per service
 
-The files for this lesson are in the other repo, in `paymatch-config/platform/`.
+**What we built:** one Postgres container with three databases, each with its own user.
 
-### Part 1: What is a database?
+**New words**
 
-If you write something on your hand, it is gone after a wash. If you write it in a register, it is there next year.
+- **Database:** stores data on disk, so it survives a restart. Data is kept in **tables** of rows and columns.
+- **PostgreSQL (Postgres):** the database we use.
+- **SQL:** the language for creating tables and reading or writing data.
+- **Docker image:** a packaged program with everything it needs, such as `postgres:17.12`.
+- **Container:** a running copy of an image.
+- **Docker Compose:** starts the containers described in `docker-compose.yml`.
+- **Volume:** storage that Docker keeps outside the container. Deleting the container does not delete it.
+- **Environment variable:** a named value given to a program when it starts, such as `BILLING_DB_PASSWORD`.
+- **Health check:** a command Docker runs again and again to see if a container is ready.
 
-A program's own memory is like your hand. When the program stops, everything in it is gone. A **database** is the register. It keeps the data safe even when the program stops.
+**How it is split**
 
-Inside a database, data is kept in **tables**, like sheets in Excel. Our invoice table will look something like this:
+| Service | Database | User |
+| --- | --- | --- |
+| billing | `billing_db` | `billing_user` |
+| bank-connector | `connector_db` | `connector_user` |
+| reconciliation | `recon_db` | `recon_user` |
 
-| invoice_no | customer | amount | status |
-| --- | --- | --- | --- |
-| INV-1042 | Ramesh Kumar | 1500.00 | OPEN |
-| INV-1043 | Sunita Rao | 2000.00 | PAID |
+The bank-simulator stores nothing, so it has no database.
 
-The database program we use is called **PostgreSQL**, or **Postgres** for short. It is free, and many companies use it.
+**Why:** a service cannot read or break another service's data. Services share data only through messages. The other choice was three Postgres containers: even more separate, but each one uses memory we need later.
 
-### Part 2: Why three databases?
-
-In an office, each person has their own cupboard with their own key. The person who writes invoices cannot open the bank person's cupboard. If they need something, they ask.
-
-Why so strict? Imagine that billing could write in reconciliation's register. One day reconciliation changes how its register looks. Suddenly billing breaks, and nobody knows why. With locked cupboards, this cannot happen.
-
-So each service has its own database and its own user name:
-
-- billing uses `billing_db` and signs in as `billing_user`
-- bank-connector uses `connector_db` and signs in as `connector_user`
-- reconciliation uses `recon_db` and signs in as `recon_user`
-
-The bank-simulator only sends messages, so it needs no database.
-
-### Part 3: What is Docker?
-
-Installing a database by hand takes many steps. You download it, click through an installer, set it up, and hope it works the same on the next laptop.
-
-**Docker** makes this easier. Think of a ready-made meal from the shop:
-
-- An **image** is the sealed meal box. Someone has already packed the program with everything it needs.
-- A **container** is the meal, opened and on your table. It is a running copy of the image.
-
-You can open the same box on any laptop and get the same meal. If you are done, you throw the container away, and your laptop stays clean.
-
-### Part 4: The file that lists our containers
-
-We could start each container by typing a long command. Instead, we write down what we want in a file called `docker-compose.yml`. **Docker Compose** reads that file and starts everything on the list. It is like giving a waiter a written order instead of shouting each item.
-
-Here is the start of our order:
+**Code** (`docker-compose.yml`)
 
 ```yaml
 name: paymatch
@@ -70,30 +48,16 @@ services:
     image: postgres:17.12
 ```
 
-- `name: paymatch` is the name of the whole group. It keeps our containers apart from those of your other projects.
-- `postgres:` is the name we give to this container.
-- `image: postgres:17.12` says which sealed box to open. The number is the exact version. Without it, you could get a newer version next month that behaves differently.
-
-### Part 5: The door to the container
+- `name`: groups our containers and keeps them apart from other projects on the laptop.
+- `image`: an exact version, so it never changes without us knowing.
 
 ```yaml
     ports:
       - "127.0.0.1:5433:5432"
 ```
 
-Remember that a port is like a flat number. A container is like a separate building with its own flat numbers. Postgres lives in flat 5432 inside that building. You are outside, on your laptop, and cannot walk in directly.
-
-This line builds a passage. Read it from left to right:
-
-- `127.0.0.1` means "only this laptop may use the passage". Other people on your Wi-Fi cannot.
-- `5433` is the door on your laptop.
-- `5432` is the flat inside the container.
-
-So when a program on your laptop knocks on door 5433, it reaches Postgres.
-
-Why not use 5432 on both sides? Your laptop already has another Postgres, installed on Windows, living at 5432. Two programs cannot use the same door.
-
-### Part 6: The locker for the data
+- The format is `laptop-address:laptop-port:container-port`. Postgres listens on 5432 inside the container, and we reach it at `localhost:5433`. A Postgres installed on Windows already uses 5432.
+- `127.0.0.1` means only this laptop can connect, not other devices on the Wi-Fi.
 
 ```yaml
     volumes:
@@ -101,80 +65,37 @@ Why not use 5432 on both sides? Your laptop already has another Postgres, instal
       - pgdata:/var/lib/postgresql/data
 ```
 
-A container is like a hotel room. When you check out, the room is cleaned, and anything you left is gone. That would be terrible for a register of payments.
+- Line 1 gives our `init.sql` file to the container. `ro` means read-only.
+- Line 2 keeps the database files in the volume `pgdata`. We tested it: the data was still there after the container was removed and created again.
 
-So we keep the data in a locker outside the room. The locker is called a **volume**, and ours is named `pgdata`. The second line says: "Whatever Postgres saves in its data folder, keep it in the locker."
+**Passwords**
 
-We tested this. We saved the number 42, removed the container, started a new one, and 42 was still there.
-
-The first line is different. It lends one of our files, `init.sql`, to the container so that it can read it. `ro` means "read only": the container may read the file but not change it.
-
-### Part 7: Where the passwords live
-
-Each database user needs a password. Where do we write it?
-
-Not in `docker-compose.yml`. That file goes into Git, and Git remembers everything forever. If you save a password even once and delete it the next day, anyone with the repo can still find it in the history. It is like writing your ATM PIN on a postcard.
-
-So we use two files:
-
-- **`.env`** holds the real passwords. Git is told to ignore it, so it stays on your laptop. This is why you do not see it in Git's list of changes.
-- **`.env.example`** holds only the names, with nothing after the `=` sign. It goes into Git, so that anyone who copies the project knows what they must fill in.
-
-Here is how one password travels, step by step:
-
-1. `.env` has a line like `BILLING_DB_PASSWORD=some-long-secret`.
-2. Docker Compose always looks for a file called `.env` next to `docker-compose.yml`. You do not have to tell it.
-3. In `docker-compose.yml` there is this line:
+- `.env`, next to `docker-compose.yml`, holds the real passwords. Git ignores it, so it never reaches GitHub.
+- `.env.example` has the same names with empty values. It is in Git, so others know what to fill in.
+- Compose reads `.env` by itself and fills in lines like this one:
 
 ```yaml
       BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:?is missing, see .env.example}
 ```
 
-4. `${BILLING_DB_PASSWORD...}` is like a blank in a form. Compose fills in the blank with the value from `.env`.
-5. The part after `:?` is the message you see if the value is missing. Compose then refuses to start.
-6. The value is handed to the container when it starts. A value handed to a program in this way is called an **environment variable**. It is like giving someone a note as they walk in.
+- `${...}` is replaced with the value from `.env`. If the value is missing, `:?` stops Compose with that message.
+- **Why not write the password in the YAML?** Git keeps every version forever. A password committed once stays in the history even after you delete it.
 
-### Part 8: The first-day instructions
-
-On the first day in a new office, someone sets up the cupboards and hands out the keys. They do it once, not every morning.
-
-`init.sql` is that list of first-day jobs. Postgres runs it only when its data locker is empty. It is written in **SQL**, the language for talking to databases.
-
-For billing, it does four things:
+**Code** (`postgres/init.sql`, the billing lines)
 
 ```sql
 \getenv billing_password BILLING_DB_PASSWORD
-```
-
-"Read the note you were given, and remember the password."
-
-```sql
 CREATE USER billing_user PASSWORD :'billing_password';
-```
-
-"Make a user called `billing_user` with that password." We never write the password itself here.
-
-```sql
 CREATE DATABASE billing_db OWNER billing_user;
-```
-
-"Make a database called `billing_db`. It belongs to `billing_user`."
-
-```sql
 REVOKE CONNECT ON DATABASE billing_db FROM PUBLIC;
 ```
 
-"Lock the cupboard." This line surprises many people. By default, Postgres lets every user connect to every database. `PUBLIC` means "everyone". So this line says "take away the right to enter from everyone". The owner can still enter.
+- `\getenv`: read the environment variable into a variable called `billing_password`.
+- `CREATE USER` and `CREATE DATABASE ... OWNER`: make the user and its database.
+- `REVOKE CONNECT ... FROM PUBLIC`: by default every user can connect to every database. This removes that, so only the owner can.
+- Postgres runs this file only once, when the data volume is empty.
 
-The same four steps are repeated for the other two services.
-
-**Be careful here.** This file runs only once. If you change a password in `.env` next week, Postgres will not notice. It still has the old one.
-
-### Part 9: Is it really ready?
-
-A shop's lights may be on while the staff are still setting up. If you walk in too early, nobody can help you.
-
-Postgres also needs a few seconds to set up. So we ask it again and again: "Are you ready?"
+**Code** (the health check)
 
 ```yaml
     healthcheck:
@@ -183,145 +104,55 @@ Postgres also needs a few seconds to set up. So we ask it again and again: "Are 
       retries: 20
 ```
 
-- `pg_isready` is a small tool that asks the question.
-- `interval: 5s` means "ask every 5 seconds".
-- `retries: 20` means "if it fails 20 times in a row, say that something is wrong".
-- `-h 127.0.0.1` is a small but important detail. It means "knock on the front door". While Postgres is still doing its first-day jobs, it keeps the front door closed. So we only hear "ready" when the setup is finished.
+- Ask `pg_isready` every 5 seconds. After 20 failures in a row, the container is "unhealthy".
+- `-h 127.0.0.1` checks over the network. During its first setup, Postgres does not accept network connections, so this says "ready" only after `init.sql` has finished.
 
-### Part 10: Try it yourself
+**Try it** (folder `paymatch-config/platform`, Docker Desktop running)
 
-Run these from the `paymatch-config/platform` folder. Docker Desktop must be running.
+| Command | What you see |
+| --- | --- |
+| `docker compose up -d --wait` | Starts in the background (`-d`) and waits until healthy |
+| `docker compose ps` | `healthy` next to postgres |
+| `docker compose exec postgres psql -U billing_user -d billing_db -c "select current_user"` | `billing_user` |
+| `docker compose exec postgres psql -U billing_user -d recon_db -c "select 1"` | `permission denied for database "recon_db"` |
+| `docker compose stop` | Stops the containers and keeps everything |
 
-**Start it, and wait until it is ready:**
+**Watch out**
 
-```
-docker compose up -d --wait
-```
-
-`up` means start. `-d` means "in the background", so you can keep using the terminal.
-
-**See if it is running:**
-
-```
-docker compose ps
-```
-
-Look for the word `healthy`.
-
-**Open billing's own cupboard:**
-
-```
-docker compose exec postgres psql -U billing_user -d billing_db -c "select current_user"
-```
-
-In plain words: "Go into the postgres container. As `billing_user`, open `billing_db`, and ask: who am I?" The answer is `billing_user`.
-
-**Now try to open someone else's cupboard:**
-
-```
-docker compose exec postgres psql -U billing_user -d recon_db -c "select 1"
-```
-
-This time you get `permission denied for database "recon_db"`. The lock works.
-
-**Stop it when you are done:**
-
-```
-docker compose stop
-```
-
-This switches the container off. Tomorrow you can start it again with the first command, and your data is still there.
-
-You may also see `docker compose down` on the internet. It removes the container, but the data stays in the locker. Never add `-v` to it. `-v` means "throw away the locker too", and then your data is gone.
-
-### Part 11: Could we have done it another way?
-
-Yes. We could have started three separate Postgres programs, one for each service. Then the cupboards would even be in different buildings.
-
-But each running Postgres uses some of your laptop's memory, and we need that memory for other tools later. One Postgres with three locked databases gives us the separation we need and costs less.
-
-### Words from this lesson
-
-- **Infrastructure:** the helpers our programs need around them.
-- **Database:** a safe register for data.
-- **Table:** one sheet inside a database.
-- **Postgres:** the database program we use.
-- **Docker image:** a sealed box with a ready-to-run program.
-- **Container:** a running copy of an image.
-- **Docker Compose:** starts all the containers listed in one file.
-- **Volume:** a locker that keeps data when the container is gone.
-- **Environment variable:** a note handed to a program when it starts.
-- **SQL:** the language for talking to databases.
-- **Health check:** asking a program "are you ready?" again and again.
+- Changing a password in `.env` later does nothing, because `init.sql` has already run.
+- `docker compose down` removes the containers but keeps the volume. `down -v` also deletes the volume, and the data is gone.
 
 ---
 
-## Lesson 2: A way for the programs to send messages
+## 2. Kafka: messages between our services
 
-The file for this lesson is `paymatch-config/platform/docker-compose.yml`. We added two new parts to it: `kafka` and `kafka-init`.
+**What we built:** one Kafka server and its three topics.
 
-### Part 1: Why send messages at all?
+**New words**
 
-Asha needs to tell three teachers that the class is cancelled. There are two ways.
+- **Message broker:** a program that stores messages between programs, so the sender does not wait for the receiver.
+- **Kafka:** the message broker between our services.
+- **Topic:** a named list of messages of one kind.
+- **Producer:** a program that writes messages. **Consumer:** a program that reads them.
+- **Offset:** the position of a message in the list. Kafka remembers each reader's offset, so after a restart the reader continues where it stopped.
+- **Partition:** a topic is split into partitions. Messages in one partition are read in order, and different partitions can be read at the same time.
+- **Key:** a value on each message. Messages with the same key always go to the same partition.
+- **Broker** and **controller:** the two jobs of a Kafka server. A broker stores messages, and a controller manages the Kafka servers.
+- **KRaft:** Kafka's built-in way of managing itself. Older Kafka needed an extra program for this, called ZooKeeper.
 
-**Calling them.** Asha calls each teacher. If one does not pick up, Asha must remember to call again. While calling, Asha cannot do anything else.
+**Why messages and not direct calls:** if billing is restarting at the moment reconciliation finds a match, a direct call fails and the news can be lost. A message waits in Kafka until billing reads it. Reading does not delete a message; Kafka keeps messages for 7 days by default.
 
-**Writing in a WhatsApp group.** Asha writes one message and goes back to work. Each teacher reads it when they are free. If a phone is switched off, the message is still there when it is switched on again.
+**Our topics**
 
-Our programs have the same choice. When reconciliation finds that Ramesh's ₹1,500 is for INV-1042, it must tell billing. What if billing is restarting at that moment? With a call, the news could be lost, and the invoice would stay unpaid. With a message in a group, billing reads it when it is back.
+| Topic | Partitions | Written by → read by | Example message |
+| --- | --- | --- | --- |
+| `billing.invoice.events` | 3 | billing → reconciliation | INV-1042 created, ₹1,500 |
+| `bank.transaction.received` | 6 | bank-connector → reconciliation | ₹1,500 received from Ramesh |
+| `recon.match.events` | 3 | reconciliation → billing | the ₹1,500 is for INV-1042 |
 
-So our programs use groups.
+The key will be the business, such as Sharma Classes. All its messages then go to one partition and are handled one after another. Two payments of ₹1,500 can then never both claim INV-1042 at the same time.
 
-### Part 2: What is Kafka?
-
-**Kafka** is a program that keeps these groups. It works a lot like WhatsApp:
-
-- A group is called a **topic**. Each topic is for one kind of news.
-- A program that writes a message is called a **producer**.
-- A program that reads messages is called a **consumer**.
-
-One thing is very important. When you read a WhatsApp message, it does not disappear. Others can still read it. Kafka works the same way. Reading does not remove a message.
-
-So how does a program know where it stopped reading? Think of a bookmark in a book. Kafka keeps a bookmark for each reader. If billing has read 10 messages and then restarts, it continues from number 11. Kafka's word for this place in the book is **offset**.
-
-Kafka does not keep messages forever. Normally it removes them after 7 days.
-
-### Part 3: Our three topics
-
-Let us follow Ramesh's payment:
-
-1. Asha creates INV-1042. Billing writes in the topic `billing.invoice.events`: "There is a new invoice, INV-1042, for ₹1,500."
-2. Reconciliation reads it and remembers: "I should look out for a payment of ₹1,500."
-3. Ramesh pays. The bank-connector writes in the topic `bank.transaction.received`: "₹1,500 has arrived."
-4. Reconciliation reads it, finds INV-1042, and writes in the topic `recon.match.events`: "This payment is for INV-1042."
-5. Billing reads that and marks INV-1042 as paid.
-
-No program calls another one. Each one only reads and writes in topics.
-
-For now, the topics are empty. Our programs will learn to use them in later lessons.
-
-### Part 4: Counters inside a topic
-
-At a railway station, one ticket counter means one long line. With six counters, six people are helped at the same time.
-
-A topic can also have several counters. They are called **partitions**. `bank.transaction.received` has 6, and the other two topics have 3 each.
-
-But there is a danger. Imagine two payments of ₹1,500 arrive for Sharma Classes in the same second. Two counters handle them at the same time. Both look at the list, both see INV-1042 unpaid, and both take it. Now one invoice has been given to two payments.
-
-So we make a rule: **all payments for the same business go to the same counter.** There they stand in line, and are handled one after the other. The second payment sees that INV-1042 is already taken.
-
-How does Kafka know which counter to use? Each message carries a small label, called a **key**. Kafka sends all messages with the same key to the same counter. For bank payments, the key will be the business, such as Sharma Classes.
-
-### Part 5: The Kafka part of the file
-
-```yaml
-  kafka:
-    image: apache/kafka:4.3.1
-```
-
-You know this from Lesson 1. It opens the sealed box with Kafka, version 4.3.1.
-
-**The two jobs**
+**Code** (`docker-compose.yml`, service `kafka`)
 
 ```yaml
       KAFKA_NODE_ID: 1
@@ -329,37 +160,17 @@ You know this from Lesson 1. It opens the sealed box with Kafka, version 4.3.1.
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
 ```
 
-Big companies run many Kafka servers together. Some do the job of **broker**: they store the messages. Others do the job of **controller**: they are the managers who keep track of which server does what.
-
-We have only one server, so it does both jobs, like a small shop where the owner is also the cashier. These lines say: "You are server number 1. Do both jobs. The only manager is you."
-
-**The three doors**
+- We have one server. It is number 1, does both jobs, and is the only controller.
 
 ```yaml
       KAFKA_LISTENERS: INTERNAL://:9092,LAPTOP://:29092,CONTROLLER://:9093
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,LAPTOP://localhost:29092
 ```
 
-This is the hardest part of the lesson, so take it slowly.
-
-Think of a large hospital. You go to the reception and ask for the doctor. The reception does not treat you. It tells you where to go: "Room 12". Then you walk to Room 12.
-
-Kafka does the same. A program first says hello. Kafka then answers: "To send messages, go to this address." And the program goes to that address.
-
-The problem is that the right address depends on where you are standing:
-
-- A program inside Docker can use the address `kafka:9092`. Inside Docker, each container can be reached by its name.
-- A program on your laptop does not know anyone called `kafka`. It must use `localhost:29092`.
-
-So we make separate doors, and each door gives the address that fits its visitors:
-
-- `INTERNAL` is for programs inside Docker. It answers "come to `kafka:9092`".
-- `LAPTOP` is for programs on your laptop. It answers "come to `localhost:29092`".
-- `CONTROLLER` is only for Kafka's own manager. Nobody else uses it.
-
-`KAFKA_LISTENERS` is the list of doors. `KAFKA_ADVERTISED_LISTENERS` is the list of addresses that Kafka gives to visitors.
-
-The next three lines give small details about the doors:
+- **Listener:** a port Kafka listens on. We have three, each with a name.
+- **Advertised listener:** the address Kafka tells a client to use. A client connects, Kafka replies "use this address from now on", and the client switches to it.
+- Other containers reach Kafka as `kafka:9092`, because containers find each other by name. Programs on the laptop must use `localhost:29092`. So each listener gives out the address its clients can reach.
+- `CONTROLLER` (9093) is only for Kafka's own management.
 
 ```yaml
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,LAPTOP:PLAINTEXT,CONTROLLER:PLAINTEXT
@@ -367,31 +178,22 @@ The next three lines give small details about the doors:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
 ```
 
-- `PLAINTEXT` means the messages are not locked with a secret code. This is fine here, because only your own laptop can reach this Kafka. A real company would lock them.
-- The second line tells Kafka servers which door to use when they talk to each other.
-- The third line tells Kafka which door belongs to the manager.
-
-**Copies of the bookmarks**
+- `PLAINTEXT`: no encryption and no login. Fine here, because only this laptop can reach Kafka.
+- The other two lines say which listener the brokers use to talk to each other, and which one belongs to the controller.
 
 ```yaml
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
 ```
 
-Kafka normally keeps 3 copies of everyone's bookmarks, on 3 servers. If one server breaks, nothing is lost. We have one server, so we ask for 1 copy. Without this line, Kafka would wait for two more servers that do not exist.
-
-**No new topics by accident**
+- Kafka saves the readers' offsets in its own topic, normally as 3 copies on 3 servers. We have one server, so we ask for 1 copy. Without this, Kafka waits for servers that do not exist.
 
 ```yaml
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
 ```
 
-Imagine you type a wrong phone number, and the phone quietly saves it as a new contact. You send messages to it for a week, and nobody reads them.
+- Writing to a misspelled topic gives an error, instead of quietly creating a new topic that nobody reads. We tested it with `practise` instead of `practice`.
 
-Kafka can do this too. If a program writes to a topic that does not exist, Kafka can create it. One spelling mistake, and the messages go to a place where nobody looks. We turned this off. We tried writing to `practise` instead of `practice`, and Kafka answered that it has no such topic. An error you can see is better than a mistake you cannot see.
-
-### Part 6: The helper that creates the topics
-
-Since Kafka does not create topics by itself, someone must do it. That is the job of `kafka-init`. It is like a person who comes before the shop opens, puts labels on the shelves, and goes home.
+**Code** (service `kafka-init`)
 
 ```yaml
     depends_on:
@@ -399,7 +201,7 @@ Since Kafka does not create topics by itself, someone must do it. That is the jo
         condition: service_healthy
 ```
 
-"Wait until Kafka says it is ready. Only then start." You cannot put labels on shelves that are not there yet.
+- Start only after Kafka is healthy.
 
 ```yaml
         create() {
@@ -410,94 +212,182 @@ Since Kafka does not create topics by itself, someone must do it. That is the jo
         create recon.match.events 3
 ```
 
-The first three lines teach the helper a small job called `create`. It needs two things: a name and a number of counters. `$$1` stands for the first thing, and `$$2` for the second.
+- `create` is a small shell function. It takes a topic name (`$$1`) and a number of partitions (`$$2`). Compose needs `$$` to write a single `$`.
+- `--if-not-exists`: skip a topic that is already there, so this is safe on every start.
+- When it is done, Docker shows `kafka-init` as `Exited (0)`. Exit code 0 means success.
 
-The last three lines do the job three times. So `create billing.invoice.events 3` means "make a topic called `billing.invoice.events` with 3 counters".
+**Try it** (PowerShell, folder `paymatch-config/platform`; Git Bash changes the `/opt/...` paths)
 
-`--if-not-exists` means "if it is already there, leave it alone". So it is safe to run this every time.
+1. List the topics: `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list`. You see our three names. Later you may also see `__consumer_offsets`, Kafka's own topic for offsets.
+2. Make a practice topic: `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --topic practice`
+3. Write a message: `"Ramesh paid 1500" | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic practice`
+4. Read it: `docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic practice --from-beginning --max-messages 1`. You see `Ramesh paid 1500`.
+5. Run step 4 again. The message is still there, because reading does not delete it.
+6. Delete the practice topic: `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --delete --topic practice`
 
-When the helper is done, Docker shows it as `Exited (0)`. This is not an error. `0` is how a program says "I finished, and all went well."
+**Watch out**
 
-### Part 7: Try it yourself
+- `docker compose stop` keeps Kafka's messages. `docker compose down` deletes them, because Kafka has no volume. The topics come back at the next start, but empty.
+- Kafka is not IBM MQ. In MQ, reading a message removes it from the queue. In Kafka, the message stays and many readers can read it. Banks use MQ, so we use MQ only where we talk to the bank.
 
-Run these from the `paymatch-config/platform` folder in PowerShell. Start everything first:
+---
 
-```
-docker compose up -d --wait
-```
+## 3. Kafka UI: a web page for Kafka
 
-**See the three topics:**
+**What we built:** a web page at `http://localhost:8086` that shows Kafka's topics, partitions, messages and readers.
 
-```
-docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
-```
+**Why:** the command line shows one thing at a time. The page shows everything at once, and later we use it to watch messages flow through the topics. The other choice was only command-line tools, which are slower to learn with.
 
-You will see our three names. (Kafka may take a few seconds after the start to create them.)
+**Code** (`paymatch-config/platform/docker-compose.yml`, service `kafka-ui`)
 
-Later you may also see a fourth name, `__consumer_offsets`. Kafka made that one for itself. It is where it keeps everyone's bookmarks.
-
-**Make a topic to practise with:**
-
-```
-docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --topic practice
-```
-
-**Write a message:**
-
-```
-"Ramesh paid 1500" | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic practice
+```yaml
+    image: kafbat/kafka-ui:v1.5.1
+    depends_on:
+      kafka:
+        condition: service_healthy
 ```
 
-You will see nothing. The message has been sent.
+- Kafbat Kafka UI, an exact version. Start it only after Kafka is healthy.
 
-**Read it:**
-
-```
-docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic practice --from-beginning --max-messages 1
-```
-
-You will see `Ramesh paid 1500`, and a few lines of extra information that you can ignore.
-
-Now run the same reading command again. The message is still there. Reading did not remove it. That is the biggest idea in this lesson.
-
-**Remove the practice topic:**
-
-```
-docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --delete --topic practice
+```yaml
+      KAFKA_CLUSTERS_0_NAME: paymatch-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
 ```
 
-### Part 8: Closing for the day
+- **Cluster:** a group of Kafka servers that work together. Ours has one server.
+- **Bootstrap server:** the first address a client connects to. Kafka UI runs inside Docker, so it uses the `INTERNAL` address `kafka:9092` (see note 2).
+- `CLUSTERS_0` means "the first cluster". The tool can show several.
 
-There are two ways to stop, and they are different:
-
-```
-docker compose stop
-```
-
-This is like switching off the lights and going home. Everything stays in its place. Tomorrow you run `docker compose up -d --wait` and go on. **Use this one every day.**
-
-```
-docker compose down
+```yaml
+      - "127.0.0.1:8086:8080"
 ```
 
-This is like clearing out the room. The containers are removed. Postgres keeps its data, because we gave it a locker in Lesson 1. But Kafka has no locker, so its messages are gone. The three topics are made again at the next start, but they are empty.
+- The page runs on 8080 inside the container. We open it at 8086, because another project on this laptop uses 8085.
 
-We did not give Kafka a locker, because these are only practice messages and `stop` already keeps them.
+**Try it** (folder `paymatch-config/platform`)
 
-### Part 9: Could we have done it another way?
+1. `docker compose up -d --wait`
+2. Open `http://localhost:8086`. The cluster `paymatch-local` shows as online with 1 broker.
+3. Click **Topics**. You see our three topics with 3, 6 and 3 partitions.
+4. Repeat note 2, steps 2 and 3, then open the `practice` topic and click **Messages**. You see `Ramesh paid 1500`.
 
-Yes. The programs could call each other directly. That is simpler, and for a small system it is often the right choice. But then every program must be awake at the same time. With money, we do not want to lose news because one program was restarting.
+**Watch out**
 
-You may ask: "We will also use IBM MQ in the next lessons. Is that not the same thing?" It is close, but there is one big difference. IBM MQ is like a letterbox: you take the letter out, and it is gone. Kafka is like a group chat: the message stays, and many can read it. Banks often use IBM MQ, so we use it only where we talk to the bank.
+- Kafka UI uses about 0.5 GB of memory. Stop it with `docker compose stop kafka-ui` when you do not need it.
+- The page has no login. That is fine only because `127.0.0.1` keeps it on this laptop.
 
-### Words from this lesson
+---
 
-- **Kafka:** a program that keeps messages, so that other programs can read them when they are ready.
-- **Topic:** one group chat, for one kind of news.
-- **Producer:** a program that writes messages.
-- **Consumer:** a program that reads messages.
-- **Offset:** the bookmark that shows how far a reader has come.
-- **Partition:** one counter inside a topic. More counters mean more work at the same time.
-- **Key:** the label on a message. The same key always goes to the same counter.
-- **Broker:** a Kafka server that stores messages.
-- **Controller:** the manager of the Kafka servers.
+## 4. IBM MQ: where the bank's messages arrive
+
+**What we built:** an IBM MQ queue manager called `QM1` with two queues for bank credits.
+
+**New words**
+
+- **IBM MQ:** a message broker that banks often use. Here it sits between the bank and our bank-connector.
+- **Queue:** a list of messages. Reading a message removes it from the queue, so each message is handled once.
+- **Queue manager:** the MQ server that owns the queues. Ours is `QM1`.
+- **Channel:** the named entry that programs use to connect over the network. Ours use `DEV.APP.SVRCONN`, which comes with the image.
+- **Persistent message:** a message MQ writes to disk, so it survives an MQ restart. A non-persistent message is kept only in memory.
+- **Backout:** a failed read. The message goes back on the queue and MQ counts the failure.
+- **Backout queue:** where a message goes after too many failed reads, so one bad message cannot block all the others.
+- **MQSC:** MQ's command language for creating queues and setting rights.
+- **Secret:** a password given to a container as a small file in `/run/secrets`, instead of an environment variable.
+
+**How it works**
+
+1. The bank (our bank-simulator) puts one message per credit on `PAYMATCH.BANK.CREDIT.IN`, for example "₹1,500 received, reference INV-1042".
+2. The bank-connector reads it, saves it and sends it on to Kafka (Phase 1, step 6).
+3. If the bank-connector fails on the same message 3 times, it moves the message to `PAYMATCH.BANK.CREDIT.BOQ`. A person looks at it there.
+
+**Why MQ here and Kafka elsewhere:** banks deliver through MQ, so we use it only at the bank's side. After that, Kafka lets several services read the same message (see note 2).
+
+**Code** (`paymatch-config/platform/mq/20-config.mqsc`)
+
+```text
+DEFINE QLOCAL('PAYMATCH.BANK.CREDIT.BOQ') REPLACE +
+       DEFPSIST(YES) +
+       DESCR('Bank credits that failed 3 times')
+```
+
+- Create the backout queue. `QLOCAL` is a queue stored on this queue manager. `+` continues the command on the next line.
+- `REPLACE`: if the queue exists, update it and keep its messages. The container runs this file at every start, so it must be safe to repeat.
+- `DEFPSIST(YES)`: messages are persistent unless the sender says otherwise. MQ's default is `NO`. We tested it: with `NO`, a message was lost when MQ restarted.
+
+```text
+DEFINE QLOCAL('PAYMATCH.BANK.CREDIT.IN') REPLACE +
+       DEFPSIST(YES) +
+       BOTHRESH(3) BOQNAME('PAYMATCH.BANK.CREDIT.BOQ') +
+       DESCR('Bank credit notifications')
+```
+
+- `DEFPSIST(YES)`: a bank credit must never be lost in a restart.
+- `BOTHRESH(3)`: the backout threshold, 3 failed reads.
+- `BOQNAME(...)`: where the message goes after that. The Java MQ client in the bank-connector does the move.
+
+```text
+SET AUTHREC PROFILE('PAYMATCH.**') OBJTYPE(QUEUE) PRINCIPAL('app') +
+       AUTHADD(PUT,GET,BROWSE,INQ)
+```
+
+- Give the user `app` the right to put, get, browse (read without removing) and inquire (read the queue's settings) on every queue whose name starts with `PAYMATCH.`. Without it, `app` gets "not authorized".
+
+**Code** (`docker-compose.yml`, service `ibmmq`)
+
+```yaml
+    image: icr.io/ibm-messaging/mq:9.4.5.1-r1
+    environment:
+      LICENSE: accept
+      MQ_QMGR_NAME: QM1
+```
+
+- IBM's free developer image. It will not start until you accept its licence. `MQ_QMGR_NAME` names the queue manager.
+
+```yaml
+    secrets:
+      - mqAdminPassword
+      - mqAppPassword
+```
+
+```yaml
+secrets:
+  mqAdminPassword:
+    environment: MQ_ADMIN_PASSWORD
+  mqAppPassword:
+    environment: MQ_APP_PASSWORD
+```
+
+- Compose takes `MQ_ADMIN_PASSWORD` and `MQ_APP_PASSWORD` from `.env` and puts them in the container as `/run/secrets/mqAdminPassword` and `/run/secrets/mqAppPassword`. MQ reads them from there.
+- `admin` manages MQ. `app` is the user our services connect as, and it can only use queues.
+- **Why secrets:** MQ 9.4 marks password environment variables as deprecated. Kubernetes also gives passwords to containers as files, so this is how it will work in Phase 2 as well.
+
+```yaml
+      - "127.0.0.1:1414:1414"   # for programs
+      - "127.0.0.1:9443:9443"   # web console
+      - ./mq/20-config.mqsc:/etc/mqm/20-config.mqsc:ro
+```
+
+- 1414 is MQ's usual port for programs. 9443 is the web console.
+- Our MQSC file goes into `/etc/mqm`, where the image runs every `.mqsc` file at start.
+
+```yaml
+      test: ["CMD", "chkmqready"]
+```
+
+- `chkmqready` comes with the image and succeeds when the queue manager is ready.
+
+**Try it** (PowerShell, folder `paymatch-config/platform`)
+
+1. `docker compose up -d --wait`
+2. See the queues: `"DISPLAY QLOCAL('PAYMATCH.*') BOTHRESH BOQNAME CURDEPTH" | docker compose exec -T ibmmq runmqsc QM1`. `PAYMATCH.BANK.CREDIT.IN` shows `BOTHRESH(3)` and its backout queue. `CURDEPTH` is the number of messages on the queue.
+3. Put a message: `"Ramesh paid 1500" | docker compose exec -T ibmmq /opt/mqm/samp/bin/amqsput PAYMATCH.BANK.CREDIT.IN QM1`. `amqsput` is a sample program that comes with MQ.
+4. Get it: `docker compose exec -T ibmmq /opt/mqm/samp/bin/amqsget PAYMATCH.BANK.CREDIT.IN QM1`. You see `message <Ramesh paid 1500>`. It then waits 15 seconds for more and prints `no more messages`.
+5. Run step 4 again. Now there is no message, because reading removed it. Compare with Kafka in note 2.
+6. Web console: open `https://localhost:9443/ibmmq/console`. The browser warns about the certificate, because the image makes its own. Accept it, then log in as `admin` with `MQ_ADMIN_PASSWORD` from `.env`. Open `QM1`, then **Queues**.
+
+**Watch out**
+
+- The web console starts a few seconds after the container is healthy. If the page does not load, wait and try again.
+- If a password is missing from `.env`, Compose stops with `environment variable "MQ_ADMIN_PASSWORD" required by secret ... is not set`.
+- MQ has no volume. `docker compose stop` keeps persistent messages, and `down` deletes all of them. The queues are created again at every start.
+- The backout queue works only if the reader uses a **transaction**, so a failed read puts the message back. The bank-connector will do this in step 6.

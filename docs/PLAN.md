@@ -3,7 +3,7 @@
 Dec 14, 2026 · Shashank Shekhar Jha
 
 > Status: approved on 14 December 2026. This file is the single source of truth.
-> The answers to the review questions are at the end. The AI writes the code in this project, in small changes that it teaches in depth.
+> The answers to the review questions are at the end. The AI writes the code in this project, in small changes, each with a short note.
 
 ## Summary
 
@@ -26,7 +26,7 @@ Seven rules settle every trade-off in this plan. When two of them conflict, a bu
 4. **Do it by hand once, then automate it.** Phase 2 deploys with plain `docker` and `kubectl` commands; Phase 3's pipelines run the same commands. A pipeline you cannot run by hand, you cannot debug.
 5. **One green state at a time.** Each phase ends at a gate with a checkable result. No new phase starts while a test or a pipeline is red.
 6. **Timebox and write it down.** If a tool blocks you for more than 45 minutes, take the fallback named in its phase and move on. Every surprise gets one line in `docs/LEARNINGS.md`; that file becomes your interview notes.
-7. **Small changes, taught in everyday words.** The AI writes the code in small, atomic commits. Each one is explained as if you know nothing about the topic, with examples, and gets a lesson in `docs/learn/`. You decide when the next step starts. The details are in `CLAUDE.md`.
+7. **Small changes, short notes.** The AI writes the code in small, atomic commits. Each one gets a short note in `docs/learn/`, in simple English with every technical word explained. You review each step as one pull request and decide when the next one starts. The details are in `CLAUDE.md`.
 
 ## What changes from the original build plan
 
@@ -264,7 +264,7 @@ Each phase lists its steps in build order, what it teaches, and the gate that cl
 
 **You learn:** Maven multi-module builds, Git branching, WSL 2 resource limits.
 
-- [ ] **Gate 0:** `mvn verify` is green, every empty app starts, both repositories are on GitHub.
+- [x] **Gate 0:** `mvn verify` is green, every empty app starts, both repositories are on GitHub. Passed on 14 December 2026.
 
 ### Phase 1: MVP walking skeleton
 
@@ -353,6 +353,7 @@ After Phase 5 comes the original plan's product roadmap: CSV statement upload, a
 - **Question 7:** the alternative was chosen. The AI writes everything, and you review it and learn from it, because time is short. You will build the next project yourself.
 - **Question 8:** the laptop has 16 GB.
 - **Question 9:** no weekly hours given yet, so the phases stay undated.
+- **Changed on 15 December 2026:** to go faster, you review each plan step as one pull request instead of approving every commit. The lessons became short notes in simple English, without long stories.
 
 | # | Question | Recommendation | Alternative |
 | --- | --- | --- | --- |

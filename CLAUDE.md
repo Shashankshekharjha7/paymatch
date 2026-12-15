@@ -11,33 +11,34 @@ Payment reconciliation for small businesses: Java 25, Spring Boot 4.2, Maven mul
 
 ## Teaching comes first
 
-This is the highest priority in the project, above speed. Follow these rules in every reply, not only in the lessons:
+This is the highest priority in the project. Follow these rules in every reply, not only in the notes:
 
 @docs/learn/HOW-TO-TEACH.md
 
-**Write every lesson down.** Each change gets a lesson in `docs/learn/phase-<n>.md`, in the same simple style. The user studies it later with Cowork, so it must make sense without our chat. A change is not finished until its lesson is written. Quote code exactly as it is in the files, and run every "try it" command before you write it down.
+**Write a note for every change.** Each commit adds its note to `docs/learn/phase-<n>.md`, in the same short style. The user studies the notes with Cowork, so they must make sense without our chat. A change is not finished until its note is written.
 
 ## How we work
 
-This project exists so the user can learn. The AI writes all the code; the user reads it, asks questions and decides when to move on.
+This project exists so the user can learn, and they want fast progress. The AI writes all the code; the user reviews each plan step as one pull request and decides when the next step starts.
 
-**Small, atomic changes**
+**Small, atomic commits**
 
 - One commit holds one idea, and the build is green after it. If the message needs "and", split the commit.
-- Before a plan step, list the small changes it will be split into.
 - Never mix a refactor, a new feature and a settings change in one commit.
 
-**Wait for the user**
+**One review per plan step**
 
-- Never commit without asking. Make one small change, get the build green, teach it, and leave it uncommitted so the user can review the complete code. List every new and changed file, because `git diff` does not show new files. Commit only after they say yes.
-- A yes covers only the change they reviewed. Do not start the next change before this one is committed, so that two ideas never mix in one review.
-- This applies to every file in both repositories, including documents and settings.
-- Stop at the end of every plan step. Start the next one only when the user says to proceed.
+- Before a step, list its small changes in a few lines.
+- Build the whole step on its branch and commit each small change as you go. Do not stop to ask before each commit.
+- At the end of the step, push the branch and open one pull request in each repository the step changed. Give the user the links, say which commit to read first, and mention anything that surprised us.
+- The user reviews the pull request commit by commit and merges it. Only the user merges. If they ask for a change, make it on that step's branch.
+- Start the next step when the user says go. It does not wait for the merge: make its branch from the previous step's branch, point its pull request at that branch, and move it to `main` once the earlier one is merged.
 
 **Ground rules**
 
 - Every commit in both repositories has one author: Shashank Shekhar Jha. Never add a `Co-Authored-By` line, another name or any mention of an AI to a commit or a pull request. The name and email are set inside each repository, so check `git config user.name` before you commit in a fresh clone.
-- One Git branch and one pull request per plan step, named `phase-<n>/<step>`. Never commit to `main` directly.
+- Both repositories are public. Before every push, check the changes for passwords, email addresses and personal details.
+- One Git branch and one pull request per plan step, named `phase-<n>/<step>`. A step that changes only `paymatch-config` still puts its notes here, on a branch with the same name. Never commit to `main` directly.
 - Work only on the step that was asked for. Do not add services, tables, topics or endpoints the plan does not list; ask first.
 - Do not change pinned versions without asking.
 - Every method has a Javadoc of one short, simple sentence.
