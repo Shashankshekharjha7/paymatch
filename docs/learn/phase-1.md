@@ -229,3 +229,49 @@ The key will be the business, such as Sharma Classes. All its messages then go t
 
 - `docker compose stop` keeps Kafka's messages. `docker compose down` deletes them, because Kafka has no volume. The topics come back at the next start, but empty.
 - Kafka is not IBM MQ. In MQ, reading a message removes it from the queue. In Kafka, the message stays and many readers can read it. Banks use MQ, so we use MQ only where we talk to the bank.
+
+---
+
+## 3. Kafka UI: a web page for Kafka
+
+**What we built:** a web page at `http://localhost:8086` that shows Kafka's topics, partitions, messages and readers.
+
+**Why:** the command line shows one thing at a time. The page shows everything at once, and later we use it to watch messages flow through the topics. The other choice was only command-line tools, which are slower to learn with.
+
+**Code** (`paymatch-config/platform/docker-compose.yml`, service `kafka-ui`)
+
+```yaml
+    image: kafbat/kafka-ui:v1.5.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+```
+
+- Kafbat Kafka UI, an exact version. Start it only after Kafka is healthy.
+
+```yaml
+      KAFKA_CLUSTERS_0_NAME: paymatch-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+```
+
+- **Cluster:** a group of Kafka servers that work together. Ours has one server.
+- **Bootstrap server:** the first address a client connects to. Kafka UI runs inside Docker, so it uses the `INTERNAL` address `kafka:9092` (see note 2).
+- `CLUSTERS_0` means "the first cluster". The tool can show several.
+
+```yaml
+      - "127.0.0.1:8086:8080"
+```
+
+- The page runs on 8080 inside the container. We open it at 8086, because another project on this laptop uses 8085.
+
+**Try it** (folder `paymatch-config/platform`)
+
+1. `docker compose up -d --wait`
+2. Open `http://localhost:8086`. The cluster `paymatch-local` shows as online with 1 broker.
+3. Click **Topics**. You see our three topics with 3, 6 and 3 partitions.
+4. Repeat note 2, steps 2 and 3, then open the `practice` topic and click **Messages**. You see `Ramesh paid 1500`.
+
+**Watch out**
+
+- Kafka UI uses about 0.5 GB of memory. Stop it with `docker compose stop kafka-ui` when you do not need it.
+- The page has no login. That is fine only because `127.0.0.1` keeps it on this laptop.
