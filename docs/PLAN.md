@@ -264,7 +264,7 @@ Each phase lists its steps in build order, what it teaches, and the gate that cl
 
 **You learn:** Maven multi-module builds, Git branching, WSL 2 resource limits.
 
-- [ ] **Gate 0:** `mvn verify` is green, every empty app starts, both repositories are on GitHub.
+- [x] **Gate 0:** `mvn verify` is green, every empty app starts, both repositories are on GitHub. Passed on 14 December 2026.
 
 ### Phase 1: MVP walking skeleton
 
