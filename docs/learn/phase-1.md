@@ -275,3 +275,119 @@ The key will be the business, such as Sharma Classes. All its messages then go t
 
 - Kafka UI uses about 0.5 GB of memory. Stop it with `docker compose stop kafka-ui` when you do not need it.
 - The page has no login. That is fine only because `127.0.0.1` keeps it on this laptop.
+
+---
+
+## 4. IBM MQ: where the bank's messages arrive
+
+**What we built:** an IBM MQ queue manager called `QM1` with two queues for bank credits.
+
+**New words**
+
+- **IBM MQ:** a message broker that banks often use. Here it sits between the bank and our bank-connector.
+- **Queue:** a list of messages. Reading a message removes it from the queue, so each message is handled once.
+- **Queue manager:** the MQ server that owns the queues. Ours is `QM1`.
+- **Channel:** the named entry that programs use to connect over the network. Ours use `DEV.APP.SVRCONN`, which comes with the image.
+- **Persistent message:** a message MQ writes to disk, so it survives an MQ restart. A non-persistent message is kept only in memory.
+- **Backout:** a failed read. The message goes back on the queue and MQ counts the failure.
+- **Backout queue:** where a message goes after too many failed reads, so one bad message cannot block all the others.
+- **MQSC:** MQ's command language for creating queues and setting rights.
+- **Secret:** a password given to a container as a small file in `/run/secrets`, instead of an environment variable.
+
+**How it works**
+
+1. The bank (our bank-simulator) puts one message per credit on `PAYMATCH.BANK.CREDIT.IN`, for example "₹1,500 received, reference INV-1042".
+2. The bank-connector reads it, saves it and sends it on to Kafka (Phase 1, step 6).
+3. If the bank-connector fails on the same message 3 times, it moves the message to `PAYMATCH.BANK.CREDIT.BOQ`. A person looks at it there.
+
+**Why MQ here and Kafka elsewhere:** banks deliver through MQ, so we use it only at the bank's side. After that, Kafka lets several services read the same message (see note 2).
+
+**Code** (`paymatch-config/platform/mq/20-config.mqsc`)
+
+```text
+DEFINE QLOCAL('PAYMATCH.BANK.CREDIT.BOQ') REPLACE +
+       DEFPSIST(YES) +
+       DESCR('Bank credits that failed 3 times')
+```
+
+- Create the backout queue. `QLOCAL` is a queue stored on this queue manager. `+` continues the command on the next line.
+- `REPLACE`: if the queue exists, update it and keep its messages. The container runs this file at every start, so it must be safe to repeat.
+- `DEFPSIST(YES)`: messages are persistent unless the sender says otherwise. MQ's default is `NO`. We tested it: with `NO`, a message was lost when MQ restarted.
+
+```text
+DEFINE QLOCAL('PAYMATCH.BANK.CREDIT.IN') REPLACE +
+       DEFPSIST(YES) +
+       BOTHRESH(3) BOQNAME('PAYMATCH.BANK.CREDIT.BOQ') +
+       DESCR('Bank credit notifications')
+```
+
+- `DEFPSIST(YES)`: a bank credit must never be lost in a restart.
+- `BOTHRESH(3)`: the backout threshold, 3 failed reads.
+- `BOQNAME(...)`: where the message goes after that. The Java MQ client in the bank-connector does the move.
+
+```text
+SET AUTHREC PROFILE('PAYMATCH.**') OBJTYPE(QUEUE) PRINCIPAL('app') +
+       AUTHADD(PUT,GET,BROWSE,INQ)
+```
+
+- Give the user `app` the right to put, get, browse (read without removing) and inquire (read the queue's settings) on every queue whose name starts with `PAYMATCH.`. Without it, `app` gets "not authorized".
+
+**Code** (`docker-compose.yml`, service `ibmmq`)
+
+```yaml
+    image: icr.io/ibm-messaging/mq:9.4.5.1-r1
+    environment:
+      LICENSE: accept
+      MQ_QMGR_NAME: QM1
+```
+
+- IBM's free developer image. It will not start until you accept its licence. `MQ_QMGR_NAME` names the queue manager.
+
+```yaml
+    secrets:
+      - mqAdminPassword
+      - mqAppPassword
+```
+
+```yaml
+secrets:
+  mqAdminPassword:
+    environment: MQ_ADMIN_PASSWORD
+  mqAppPassword:
+    environment: MQ_APP_PASSWORD
+```
+
+- Compose takes `MQ_ADMIN_PASSWORD` and `MQ_APP_PASSWORD` from `.env` and puts them in the container as `/run/secrets/mqAdminPassword` and `/run/secrets/mqAppPassword`. MQ reads them from there.
+- `admin` manages MQ. `app` is the user our services connect as, and it can only use queues.
+- **Why secrets:** MQ 9.4 marks password environment variables as deprecated. Kubernetes also gives passwords to containers as files, so this is how it will work in Phase 2 as well.
+
+```yaml
+      - "127.0.0.1:1414:1414"   # for programs
+      - "127.0.0.1:9443:9443"   # web console
+      - ./mq/20-config.mqsc:/etc/mqm/20-config.mqsc:ro
+```
+
+- 1414 is MQ's usual port for programs. 9443 is the web console.
+- Our MQSC file goes into `/etc/mqm`, where the image runs every `.mqsc` file at start.
+
+```yaml
+      test: ["CMD", "chkmqready"]
+```
+
+- `chkmqready` comes with the image and succeeds when the queue manager is ready.
+
+**Try it** (PowerShell, folder `paymatch-config/platform`)
+
+1. `docker compose up -d --wait`
+2. See the queues: `"DISPLAY QLOCAL('PAYMATCH.*') BOTHRESH BOQNAME CURDEPTH" | docker compose exec -T ibmmq runmqsc QM1`. `PAYMATCH.BANK.CREDIT.IN` shows `BOTHRESH(3)` and its backout queue. `CURDEPTH` is the number of messages on the queue.
+3. Put a message: `"Ramesh paid 1500" | docker compose exec -T ibmmq /opt/mqm/samp/bin/amqsput PAYMATCH.BANK.CREDIT.IN QM1`. `amqsput` is a sample program that comes with MQ.
+4. Get it: `docker compose exec -T ibmmq /opt/mqm/samp/bin/amqsget PAYMATCH.BANK.CREDIT.IN QM1`. You see `message <Ramesh paid 1500>`. It then waits 15 seconds for more and prints `no more messages`.
+5. Run step 4 again. Now there is no message, because reading removed it. Compare with Kafka in note 2.
+6. Web console: open `https://localhost:9443/ibmmq/console`. The browser warns about the certificate, because the image makes its own. Accept it, then log in as `admin` with `MQ_ADMIN_PASSWORD` from `.env`. Open `QM1`, then **Queues**.
+
+**Watch out**
+
+- The web console starts a few seconds after the container is healthy. If the page does not load, wait and try again.
+- If a password is missing from `.env`, Compose stops with `environment variable "MQ_ADMIN_PASSWORD" required by secret ... is not set`.
+- MQ has no volume. `docker compose stop` keeps persistent messages, and `down` deletes all of them. The queues are created again at every start.
+- The backout queue works only if the reader uses a **transaction**, so a failed read puts the message back. The bank-connector will do this in step 6.
