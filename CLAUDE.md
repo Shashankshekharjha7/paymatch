@@ -11,11 +11,11 @@ Payment reconciliation for small businesses: Java 25, Spring Boot 4.2, Maven mul
 
 ## Teaching comes first
 
-This is the highest priority in the project, above speed. Follow these rules in every reply, not only in the lessons:
+This is the highest priority in the project. Follow these rules in every reply, not only in the notes:
 
 @docs/learn/HOW-TO-TEACH.md
 
-**Write every lesson down.** Each change gets a lesson in `docs/learn/phase-<n>.md`, in the same simple style. The user studies it later with Cowork, so it must make sense without our chat. A change is not finished until its lesson is written. Quote code exactly as it is in the files, and run every "try it" command before you write it down.
+**Write a note for every change.** Each commit adds its note to `docs/learn/phase-<n>.md`, in the same short style. The user studies the notes with Cowork, so they must make sense without our chat. A change is not finished until its note is written.
 
 ## How we work
 

@@ -1,37 +1,28 @@
-# Learn PayMatch
+# PayMatch notes
 
-These lessons explain everything we build, in everyday words. You do not need to know anything before you start.
+Short notes on everything we build, in simple English. Every technical word is explained the first time it appears.
 
 ## What PayMatch does
 
-Asha runs a tuition centre called Sharma Classes. At the start of each month, Asha sends every parent an invoice. An **invoice** is a paper that says "please pay this much".
+Small businesses in India get paid by UPI and bank transfer (NEFT). The bank shows a list of money received, and someone has to match each line to an invoice by hand.
 
-Ramesh gets invoice INV-1042 for ₹1,500 and pays it by UPI. The bank then shows Asha one line: "₹1,500 received from RAMESH KUMAR".
+PayMatch does the matching. Example: Ramesh pays ₹1,500 by UPI for invoice INV-1042 from Sharma Classes. PayMatch reads the bank's message, finds INV-1042 and marks it PAID.
 
-Now Asha has to open a list, find Ramesh, and mark INV-1042 as paid. For one parent this is easy. For 200 parents it takes hours, and mistakes happen. Two parents may have paid the same amount. One may have paid from a relative's account.
+PayMatch never holds the money. It only reads the bank's messages.
 
-PayMatch does this work. It reads the payment, finds the right invoice, and marks it as paid.
+## The notes
 
-PayMatch never touches the money. Ramesh pays Asha directly. PayMatch only reads the message from the bank and matches it.
+1. [Phase 0: groundwork](phase-0.md)
+2. [Phase 1: one payment end to end](phase-1.md), which grows as we build
 
-## The lessons
+## Studying with Cowork
 
-Read them in this order:
-
-1. [Phase 0: Getting the workshop ready](phase-0.md)
-2. [Phase 1: One payment, from start to end](phase-1.md), which grows as we build
-
-A new lesson is added with every change.
-
-## How to study with Cowork
-
-1. Open the `2DaysProject` folder in Cowork.
-2. Paste this message, and change the phase and lesson number:
+Open the `2DaysProject` folder in Cowork and paste this message. Change the note number and the file.
 
 ```text
-Read paymatch/docs/learn/HOW-TO-TEACH.md and follow its rules.
-Then teach me Lesson 1 from paymatch/docs/learn/phase-1.md.
-I am a beginner. Teach one small part at a time, with examples, and wait for me before you go on.
+Read paymatch/docs/learn/HOW-TO-TEACH.md and follow it.
+Then explain note 2 of paymatch/docs/learn/phase-1.md, one section at a time.
+Explain every technical word in simple English, and wait for me after each section.
 ```
 
-Cowork does not know what was said in Claude Code. The first line of that message is what makes it teach in the same simple way.
+Cowork does not see our Claude Code chat. The first line makes it use the same style.

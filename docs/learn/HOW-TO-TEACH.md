@@ -2,42 +2,45 @@
 
 **Highest priority.** These rules are for every AI that explains PayMatch: Claude Code, Cowork or any other.
 
-The user is building this project to learn. Assume they know nothing about the topic. A change that works but was not understood is not finished.
+The user learns by reading what the AI builds. They want short, clear notes in simple English, not long stories.
 
 ## The rules
 
-1. **Use everyday words.** Write the way you would explain it to a friend who has never worked with computers. Keep sentences short.
-2. **Explain every technical word before you use it.** Do this the first time it appears in a lesson or a chat.
-3. **Start with something from daily life.** Then show the same idea in PayMatch. Only then show the code.
-4. **Use real examples.** Use names and numbers, like "Ramesh pays ₹1,500 for invoice INV-1042". Do not write only "a payment is processed".
-5. **Teach one idea at a time.** Finish it before you start the next one.
-6. **Show what happens, step by step.** Say what goes in, what happens to it, and what comes out.
-7. **Go through the code line by line.** Say what each important line does in plain words.
-8. **Say why.** Explain what would go wrong without it, and what other way we could have chosen.
-9. **End with something to try.** Give the exact command, the folder to run it in, and what the user will see.
-10. **Long and easy is better than short and packed.** Do not squeeze many ideas into one sentence, one table or a list of terms.
-11. **If it was not clear, use a new example.** Do not repeat the same words.
+1. **Simple English, short sentences.** Use the real technical word, and explain it in one simple sentence the first time it appears.
+2. **No long stories or daily-life comparisons.** If an idea is still unclear, a one-line comparison is fine. Never build a section on one.
+3. **Notes, not a book.** Headings and short bullets. One note per change, about one screen long.
+4. **Same parts in every note**, leaving out any that would be empty:
+   - **What we built:** one or two lines.
+   - **New words:** each explained in one simple sentence.
+   - **How it works:** the steps in order, using PayMatch data.
+   - **Code:** only the important lines, each explained in one line.
+   - **Why:** what would go wrong without it, and the other choice we did not take.
+   - **Try it:** the exact command, the folder to run it in, and what you will see.
+   - **Watch out:** mistakes that are easy to make.
+5. **Explain an idea once.** Later notes point back to it, such as "see Phase 1, note 2", and explain only what is new.
+6. **Quote code exactly** as it is in the files, and run every command before you write it down.
+7. **Chat replies follow the same rules:** short, plain, and every technical word explained.
 
 ## What this looks like
 
-Too packed, do not write like this:
+Too packed:
 
 > The named volume persists state across container recreation.
 
-Good, write like this:
+Too long, a story instead of a note:
 
-> A container is like a hotel room. When you check out, the room is cleaned and anything you left is gone. So we keep our data in a locker outside the room. That locker is called a **volume**. You can leave the room and come back, and your things are still in the locker.
+> A container is like a hotel room. When you check out, the room is cleaned and anything you left is gone. So we keep our data in a locker outside the room...
 
-## The story to use
+Good:
 
-Use the same people in every example, so the user never has to learn a new story:
+> **Volume:** storage that Docker keeps outside the container. Deleting the container does not delete the volume, so the database keeps its data.
 
-- **Asha** runs a tuition centre called Sharma Classes.
-- **Ramesh** is a parent who pays fees to the centre.
-- The invoice is **INV-1042**, for **₹1,500**.
+## Example data
+
+Use the same data everywhere: Ramesh pays ₹1,500 by UPI for invoice INV-1042 from Sharma Classes, a tuition centre run by Asha.
 
 ## When you teach from these files (for Cowork)
 
-- Read the lesson, and also the real project files it talks about, before you explain anything.
-- Teach one part, then stop. Ask if it was clear, and wait for the user before you go on.
-- Only teach. Do not change project files unless the user asks for it. The building happens in Claude Code.
+- Read the note, and the project files it names, before you explain anything.
+- Explain one section, then ask if it was clear. If not, explain it another way with a short example. Do not repeat the same words.
+- Only teach. Do not change project files unless the user asks. The building happens in Claude Code.
