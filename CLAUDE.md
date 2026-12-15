@@ -9,17 +9,19 @@ Payment reconciliation for small businesses: Java 25, Spring Boot 4.2, Maven mul
 - Build one service and what it needs: `mvn -pl billing-service -am verify`
 - Run one service: `java -jar billing-service/target/billing-service-0.0.1-SNAPSHOT.jar`
 
-## Teaching comes first
+## Learning mode comes first
 
-This is the highest priority in the project. Follow these rules in every reply, not only in the notes:
+This is the highest priority in the project. The user creates the files and runs the commands; the AI gives them with explanations and checks the result. Follow these rules in every reply:
+
+@docs/learn/LEARNING-MODE.md
 
 @docs/learn/HOW-TO-TEACH.md
 
-**Write a note for every change.** Each commit adds its note to `docs/learn/phase-<n>.md`, in the same short style. The user studies the notes with Cowork, so they must make sense without our chat. A change is not finished until its note is written.
+**Write a note for every change.** Each commit adds its note to `docs/learn/phase-<n>.md`, in the same short style. The AI gives the note's text and the user adds it. The user studies the notes with Cowork, so they must make sense without our chat. A change is not finished until its note is written.
 
 ## How we work
 
-This project exists so the user can learn, and they want fast progress. The AI writes all the code; the user reviews each plan step as one pull request and decides when the next step starts.
+This project exists so the user can learn. Since 15 December 2026 the user builds it by hand, step by step, following `docs/learn/LEARNING-MODE.md`. Where the rules below say "build", "commit", "push" or "open a pull request", the AI gives the exact files and commands and the user does it.
 
 **Small, atomic commits**
 
