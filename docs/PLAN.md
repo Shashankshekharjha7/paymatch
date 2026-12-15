@@ -354,6 +354,7 @@ After Phase 5 comes the original plan's product roadmap: CSV statement upload, a
 - **Question 8:** the laptop has 16 GB.
 - **Question 9:** no weekly hours given yet, so the phases stay undated.
 - **Changed on 15 December 2026:** to go faster, you review each plan step as one pull request instead of approving every commit. The lessons became short notes in simple English, without long stories.
+- **Changed again on 15 December 2026 (learning mode):** you now create every file and run every command yourself; the AI gives each file with its repository, package and purpose, explains the code, the flow and every command, and draws the flow and architecture after each completed flow. The rules are in `docs/learn/LEARNING-MODE.md`.
 
 | # | Question | Recommendation | Alternative |
 | --- | --- | --- | --- |

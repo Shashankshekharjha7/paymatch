@@ -18,7 +18,7 @@ The user learns by reading what the AI builds. They want short, clear notes in s
    - **Try it:** the exact command, the folder to run it in, and what you will see.
    - **Watch out:** mistakes that are easy to make.
 5. **Explain an idea once.** Later notes point back to it, such as "see Phase 1, note 2", and explain only what is new.
-6. **Quote code exactly** as it is in the files, and run every command before you write it down.
+6. **Quote code exactly** as it is in the files. Check every command against the real file, container and topic names before you write it down (the user runs it; see `LEARNING-MODE.md`).
 7. **Chat replies follow the same rules:** short, plain, and every technical word explained.
 
 ## What this looks like
